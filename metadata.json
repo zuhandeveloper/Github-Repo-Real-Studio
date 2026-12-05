@@ -1,0 +1,6 @@
+{
+  "name": "SendCMS Reel Studio",
+  "description": "Promo reel generator and showcase for DashingMZA/sendcms with dark-mode README scroll, karaoke boxed captions, and Gemini TTS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

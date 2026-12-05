@@ -1,0 +1,763 @@
+{
+  "repo": "DashingMZA/sendcms",
+  "app": "SendCMS",
+  "comment_word": "FORMS",
+  "size": [
+    1440,
+    2560
+  ],
+  "fps": 30,
+  "duration": 40.45,
+  "scroll_px_per_s": 71.1,
+  "readme_height": 4586,
+  "checked_at": "2026-12-05",
+  "voice": "Charon",
+  "header": {
+    "title": "SendCMS",
+    "tagline": "Contact-form backend for any website",
+    "badges": [
+      "7 Stars",
+      "Form Backend",
+      "Next.js & Prisma"
+    ]
+  },
+  "pill_swap_t": 34.82,
+  "facts": {
+    "owner": "DashingMZA",
+    "name": "sendcms",
+    "fullName": "DashingMZA/sendcms",
+    "description": "SendCMS — contact-form backend for any website. Register domains, build forms, embed one script tag; submissions land in an inbox with spam filtering, email notifications, AI features, MCP, and a full admin control plane.",
+    "stars": 7,
+    "starsFormatted": "7",
+    "forks": 0,
+    "license": "MIT",
+    "language": "TypeScript",
+    "topics": [
+      "admin-panel",
+      "ai",
+      "better-auth",
+      "byok",
+      "contact-form",
+      "email-notifications",
+      "form-backend",
+      "form-builder",
+      "mcp",
+      "monorepo",
+      "nextjs",
+      "postgresql",
+      "prisma",
+      "react",
+      "saas",
+      "sendcms",
+      "tailwindcss",
+      "turborepo",
+      "typescript",
+      "vercel"
+    ],
+    "checkedAt": "2026-12-05",
+    "readmeUrl": "https://raw.githubusercontent.com/DashingMZA/sendcms/main/README.md",
+    "htmlUrl": "https://github.com/DashingMZA/sendcms"
+  },
+  "chunks": [
+    {
+      "id": "c01",
+      "section": "Name",
+      "t0": 0.05,
+      "t1": 1.05,
+      "spokenText": "SendCMS.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "SENDCMS",
+          "t": 0.05
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "section": "Hook",
+      "t0": 1.15,
+      "t1": 2.22,
+      "spokenText": "One script tag just",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "ONE",
+          "t": 1.15
+        },
+        {
+          "w": "SCRIPT",
+          "t": 1.558
+        },
+        {
+          "w": "TAG",
+          "t": 1.762
+        },
+        {
+          "w": "JUST",
+          "t": 1.966
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "section": "Hook",
+      "t0": 2.23,
+      "t1": 3.42,
+      "spokenText": "solved the biggest headache",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "SOLVED",
+          "t": 2.23
+        },
+        {
+          "w": "THE",
+          "t": 2.515
+        },
+        {
+          "w": "BIGGEST",
+          "t": 2.658
+        },
+        {
+          "w": "HEADACHE",
+          "t": 2.943
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "section": "Hook",
+      "t0": 3.43,
+      "t1": 5.05,
+      "spokenText": "with website contact forms.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "WITH",
+          "t": 3.43
+        },
+        {
+          "w": "WEBSITE",
+          "t": 3.654
+        },
+        {
+          "w": "CONTACT",
+          "t": 4.327
+        },
+        {
+          "w": "FORMS",
+          "t": 4.776
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "section": "Problem",
+      "t0": 5.2,
+      "t1": 6.52,
+      "spokenText": "Modern static websites",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "MODERN",
+          "t": 5.2
+        },
+        {
+          "w": "STATIC",
+          "t": 5.563
+        },
+        {
+          "w": "WEBSITES",
+          "t": 5.926
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "section": "Problem",
+      "t0": 6.53,
+      "t1": 8.05,
+      "spokenText": "usually need custom servers,",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "USUALLY",
+          "t": 6.53
+        },
+        {
+          "w": "NEED",
+          "t": 7.081
+        },
+        {
+          "w": "CUSTOM",
+          "t": 7.265
+        },
+        {
+          "w": "SERVERS",
+          "t": 7.633
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "section": "Problem",
+      "t0": 8.15,
+      "t1": 9.5,
+      "spokenText": "spam filters, and queues.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "SPAM",
+          "t": 8.15
+        },
+        {
+          "w": "FILTERS",
+          "t": 8.41
+        },
+        {
+          "w": "AND",
+          "t": 8.93
+        },
+        {
+          "w": "QUEUES",
+          "t": 9.19
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "section": "Meet",
+      "t0": 9.65,
+      "t1": 10.82,
+      "spokenText": "Meet SendCMS.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "MEET",
+          "t": 9.65
+        },
+        {
+          "w": "SENDCMS",
+          "t": 10.21
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "section": "Key Features",
+      "t0": 11,
+      "t1": 12.22,
+      "spokenText": "Verify your domain once,",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "VERIFY",
+          "t": 11
+        },
+        {
+          "w": "YOUR",
+          "t": 11.439
+        },
+        {
+          "w": "DOMAIN",
+          "t": 11.585
+        },
+        {
+          "w": "ONCE",
+          "t": 11.878
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "section": "Key Features",
+      "t0": 12.35,
+      "t1": 13.55,
+      "spokenText": "build configurable forms,",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "BUILD",
+          "t": 12.35
+        },
+        {
+          "w": "CONFIGURABLE",
+          "t": 12.514
+        },
+        {
+          "w": "FORMS",
+          "t": 13.336
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "section": "Key Features",
+      "t0": 13.65,
+      "t1": 15.82,
+      "spokenText": "and embed a seven kilobyte SDK.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "AND",
+          "t": 13.65
+        },
+        {
+          "w": "EMBED",
+          "t": 13.915
+        },
+        {
+          "w": "A",
+          "t": 14.445
+        },
+        {
+          "w": "SEVEN",
+          "t": 14.71
+        },
+        {
+          "w": "KB",
+          "t": 15.24
+        },
+        {
+          "w": "SDK",
+          "t": 15.505
+        }
+      ]
+    },
+    {
+      "id": "c12",
+      "section": "Key Features",
+      "t0": 16,
+      "t1": 17.48,
+      "spokenText": "Submissions land in your inbox",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "SUBMISSIONS",
+          "t": 16
+        },
+        {
+          "w": "LAND",
+          "t": 16.536
+        },
+        {
+          "w": "IN",
+          "t": 16.715
+        },
+        {
+          "w": "YOUR",
+          "t": 16.894
+        },
+        {
+          "w": "INBOX",
+          "t": 17.073
+        }
+      ]
+    },
+    {
+      "id": "c13",
+      "section": "Key Features",
+      "t0": 17.49,
+      "t1": 18.82,
+      "spokenText": "with Turnstile, honeypots,",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "WITH",
+          "t": 17.49
+        },
+        {
+          "w": "TURNSTILE,",
+          "t": 17.673
+        },
+        {
+          "w": "HONEYPOTS,",
+          "t": 18.221
+        }
+      ]
+    },
+    {
+      "id": "c14",
+      "section": "Key Features",
+      "t0": 18.88,
+      "t1": 20.12,
+      "spokenText": "and rate-limit protection.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "AND",
+          "t": 18.88
+        },
+        {
+          "w": "RATE",
+          "t": 19.029
+        },
+        {
+          "w": "-LIMIT",
+          "t": 19.326
+        },
+        {
+          "w": "PROTECTION",
+          "t": 19.624
+        }
+      ]
+    },
+    {
+      "id": "c15",
+      "section": "Key Features",
+      "t0": 20.28,
+      "t1": 21.82,
+      "spokenText": "Outbox retries send alerts",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "OUTBOX",
+          "t": 20.28
+        },
+        {
+          "w": "RETRIES",
+          "t": 20.706
+        },
+        {
+          "w": "SEND",
+          "t": 21.131
+        },
+        {
+          "w": "ALERTS",
+          "t": 21.344
+        }
+      ]
+    },
+    {
+      "id": "c16",
+      "section": "Key Features",
+      "t0": 21.83,
+      "t1": 23.58,
+      "spokenText": "through Resend or SMTP.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "THROUGH",
+          "t": 21.83
+        },
+        {
+          "w": "RESEND",
+          "t": 22.17
+        },
+        {
+          "w": "OR",
+          "t": 22.85
+        },
+        {
+          "w": "SMTP",
+          "t": 23.19
+        }
+      ]
+    },
+    {
+      "id": "c17",
+      "section": "Tech Setup",
+      "t0": 23.75,
+      "t1": 25.28,
+      "spokenText": "Built with Next.js sixteen,",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "BUILT",
+          "t": 23.75
+        },
+        {
+          "w": "WITH",
+          "t": 24.046
+        },
+        {
+          "w": "NEXT.JS",
+          "t": 24.342
+        },
+        {
+          "w": "SIXTEEN,",
+          "t": 24.638
+        }
+      ]
+    },
+    {
+      "id": "c18",
+      "section": "Tech Setup",
+      "t0": 25.38,
+      "t1": 27.18,
+      "spokenText": "PostgreSQL, and Prisma seven.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "POSTGRESQL,",
+          "t": 25.38
+        },
+        {
+          "w": "AND",
+          "t": 25.88
+        },
+        {
+          "w": "PRISMA",
+          "t": 26.13
+        },
+        {
+          "w": "SEVEN",
+          "t": 26.63
+        }
+      ]
+    },
+    {
+      "id": "c19",
+      "section": "Tech Setup",
+      "t0": 27.32,
+      "t1": 28.42,
+      "spokenText": "Configure Better Auth,",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "CONFIGURE",
+          "t": 27.32
+        },
+        {
+          "w": "BETTER",
+          "t": 27.92
+        },
+        {
+          "w": "AUTH,",
+          "t": 28.22
+        }
+      ]
+    },
+    {
+      "id": "c20",
+      "section": "Tech Setup",
+      "t0": 28.48,
+      "t1": 29.42,
+      "spokenText": "run your migrations,",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "RUN",
+          "t": 28.48
+        },
+        {
+          "w": "YOUR",
+          "t": 28.658
+        },
+        {
+          "w": "MIGRATIONS,",
+          "t": 28.836
+        }
+      ]
+    },
+    {
+      "id": "c21",
+      "section": "Tech Setup",
+      "t0": 29.48,
+      "t1": 30.62,
+      "spokenText": "and deploy anywhere.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "AND",
+          "t": 29.48
+        },
+        {
+          "w": "DEPLOY",
+          "t": 29.636
+        },
+        {
+          "w": "ANYWHERE",
+          "t": 29.947
+        }
+      ]
+    },
+    {
+      "id": "c22",
+      "section": "Proof",
+      "t0": 30.78,
+      "t1": 31.98,
+      "spokenText": "It is 100% free",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "IT",
+          "t": 30.78
+        },
+        {
+          "w": "IS",
+          "t": 30.944
+        },
+        {
+          "w": "100",
+          "t": 31.109
+        },
+        {
+          "w": "%",
+          "t": 31.601
+        },
+        {
+          "w": "FREE",
+          "t": 31.766
+        }
+      ]
+    },
+    {
+      "id": "c23",
+      "section": "Proof",
+      "t0": 31.99,
+      "t1": 33.38,
+      "spokenText": "and MIT open-source",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "AND",
+          "t": 31.99
+        },
+        {
+          "w": "MIT",
+          "t": 32.213
+        },
+        {
+          "w": "OPEN",
+          "t": 32.437
+        },
+        {
+          "w": "-SOURCE",
+          "t": 32.883
+        }
+      ]
+    },
+    {
+      "id": "c24",
+      "section": "Proof",
+      "t0": 33.42,
+      "t1": 34.68,
+      "spokenText": "with 7 GitHub stars.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "WITH",
+          "t": 33.42
+        },
+        {
+          "w": "7",
+          "t": 33.662
+        },
+        {
+          "w": "GITHUB",
+          "t": 33.904
+        },
+        {
+          "w": "STARS",
+          "t": 34.388
+        }
+      ]
+    },
+    {
+      "id": "c25",
+      "section": "CTA",
+      "t0": 34.82,
+      "t1": 35.92,
+      "spokenText": "Comment FORMS below",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "COMMENT",
+          "t": 34.82
+        },
+        {
+          "w": "FORMS",
+          "t": 35.24
+        },
+        {
+          "w": "BELOW",
+          "t": 35.45
+        }
+      ]
+    },
+    {
+      "id": "c26",
+      "section": "CTA",
+      "t0": 35.98,
+      "t1": 36.82,
+      "spokenText": "and I will DM you",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "AND",
+          "t": 35.98
+        },
+        {
+          "w": "I",
+          "t": 36.138
+        },
+        {
+          "w": "WILL",
+          "t": 36.296
+        },
+        {
+          "w": "DM",
+          "t": 36.454
+        },
+        {
+          "w": "YOU",
+          "t": 36.612
+        }
+      ]
+    },
+    {
+      "id": "c27",
+      "section": "CTA",
+      "t0": 36.83,
+      "t1": 37.82,
+      "spokenText": "the direct repo link",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "THE",
+          "t": 36.83
+        },
+        {
+          "w": "DIRECT",
+          "t": 36.987
+        },
+        {
+          "w": "REPO",
+          "t": 37.3
+        },
+        {
+          "w": "LINK",
+          "t": 37.613
+        }
+      ]
+    },
+    {
+      "id": "c28",
+      "section": "CTA",
+      "t0": 37.83,
+      "t1": 39.05,
+      "spokenText": "and setup guide instantly.",
+      "audio": "voice.wav",
+      "words": [
+        {
+          "w": "AND",
+          "t": 37.83
+        },
+        {
+          "w": "SETUP",
+          "t": 37.976
+        },
+        {
+          "w": "GUIDE",
+          "t": 38.269
+        },
+        {
+          "w": "INSTANTLY",
+          "t": 38.561
+        }
+      ]
+    }
+  ]
+}
