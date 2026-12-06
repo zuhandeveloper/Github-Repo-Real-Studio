@@ -4,8 +4,14 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { createServer as createViteServer } from "vite";
+import {
+  addUploadedTrack,
+  deleteCustomTrack,
+  ensureBuiltinMusicLibrary,
+  getMusicLibrary,
+} from "./server/musicLibrary.ts";
 import type { BeatsJson, GenerateReelInput } from "./server/types.ts";
-import { generatePromoReel } from "./server/videoRenderer.ts";
+import { generatePromoReel, remixReelWithMusic } from "./server/videoRenderer.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -49,6 +55,87 @@ async function startServer() {
     });
   });
 
+  // Music Library endpoints
+  await ensureBuiltinMusicLibrary();
+
+  app.get("/api/music", async (_req, res) => {
+    try {
+      const tracks = await getMusicLibrary();
+      res.json({ tracks });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || "Failed to load music library." });
+    }
+  });
+
+  app.post(
+    "/api/music/upload",
+    express.raw({ type: () => true, limit: "25mb" }),
+    async (req, res) => {
+      try {
+        const rawHeader = req.headers["x-file-name"];
+        const fileName =
+          typeof rawHeader === "string"
+            ? decodeURIComponent(rawHeader)
+            : "custom-track.mp3";
+        if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+          res.status(400).json({ error: "No audio data received." });
+          return;
+        }
+        const track = await addUploadedTrack(req.body, fileName);
+        res.json({ track });
+      } catch (err: any) {
+        res.status(400).json({ error: err?.message || "Audio upload failed." });
+      }
+    }
+  );
+
+  app.delete("/api/music/:id", (req, res) => {
+    const id = req.params.id;
+    if (!id.startsWith("upload_")) {
+      res.status(400).json({ error: "Built-in tracks cannot be deleted." });
+      return;
+    }
+    const ok = deleteCustomTrack(id);
+    if (!ok) {
+      res.status(404).json({ error: "Track not found." });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.post("/api/reel/mix", async (req, res) => {
+    try {
+      const { jobId, musicTrackId, volume, ducking } = (req.body || {}) as {
+        jobId?: string;
+        musicTrackId?: string | null;
+        volume?: number;
+        ducking?: boolean;
+      };
+
+      const safeJob =
+        typeof jobId === "string" && /^job_[a-zA-Z0-9_]+$/.test(jobId) ? jobId : null;
+      const reelDir = safeJob
+        ? path.resolve(__dirname, "public/generated", safeJob)
+        : path.resolve(__dirname, "public/sendcms");
+      const basePath = safeJob ? `/generated/${safeJob}` : "/sendcms";
+
+      const beats = await remixReelWithMusic(
+        reelDir,
+        musicTrackId ?? null,
+        typeof volume === "number" ? volume : 0.18,
+        ducking !== false
+      );
+      const cacheBust = Date.now();
+      res.json({
+        beats,
+        videoUrl: `${basePath}/out.mp4?v=${cacheBust}`,
+        beatsUrl: `${basePath}/beats.json?v=${cacheBust}`,
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || "Failed to mix background music." });
+    }
+  });
+
   app.post("/api/reel/generate", (req, res) => {
     const body = (req.body || {}) as Partial<GenerateReelInput>;
     if (!body.repoUrl || typeof body.repoUrl !== "string") {
@@ -75,6 +162,9 @@ async function startServer() {
         taglineOverride: body.taglineOverride,
         categoryOverride: body.categoryOverride,
         topicOverride: body.topicOverride,
+        musicTrackId: body.musicTrackId,
+        musicVolume: body.musicVolume,
+        musicDucking: body.musicDucking,
       },
       outDir,
       (stage, pct) => {

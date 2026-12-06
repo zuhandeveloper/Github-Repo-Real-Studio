@@ -5,8 +5,16 @@ import fs from "fs";
 import path from "path";
 import { promisify } from "util";
 import { ai, ttsAi } from "./gemini.ts";
+import { resolveMusicTrack } from "./musicLibrary.ts";
 import { ensureFontsRegistered, renderReadmePng } from "./readmeRenderer.ts";
-import type { BeatChunk, BeatWord, BeatsJson, GenerateReelInput, RepoFacts } from "./types.ts";
+import type {
+  AppliedMusicConfig,
+  BeatChunk,
+  BeatWord,
+  BeatsJson,
+  GenerateReelInput,
+  RepoFacts,
+} from "./types.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -1045,6 +1053,30 @@ export async function generatePromoReel(
     }
   }
 
+  const preservedVoicePath = path.join(outputDir, "voice.wav");
+  fs.copyFileSync(voiceNormPath, preservedVoicePath);
+
+  let finalAudioPath = voiceNormPath;
+  let appliedMusic: AppliedMusicConfig | null = null;
+  if (input.musicTrackId && input.musicTrackId !== "none") {
+    const resolved = await resolveMusicTrack(input.musicTrackId);
+    if (resolved) {
+      const vol = Math.max(0.02, Math.min(0.6, input.musicVolume ?? 0.18));
+      const ducking = input.musicDucking !== false;
+      const mixedPath = path.join(workDir, "mixed_audio.wav");
+      onProgress?.(`Mixing background track: ${resolved.track.title}`, 64);
+      await mixVoiceAndMusic(voiceNormPath, resolved.filePath, mixedPath, totalDuration, vol, ducking);
+      finalAudioPath = mixedPath;
+      appliedMusic = {
+        id: resolved.track.id,
+        title: resolved.track.title,
+        source: resolved.track.source,
+        volume: vol,
+        ducking,
+      };
+    }
+  }
+
   onProgress?.("Rendering dark-mode README screenshot & window chrome", 68);
   const readmePngPath = path.join(outputDir, "readme.png");
   const readmeInfo = await renderReadmePng(readme, facts, readmePngPath, WIN_W);
@@ -1074,6 +1106,7 @@ export async function generatePromoReel(
       badges: [`${facts.starsFormatted} Stars`, category, topic],
     },
     pill_swap_t: pillSwapT,
+    music: appliedMusic,
     facts,
     chunks,
   };
@@ -1134,7 +1167,7 @@ export async function generatePromoReel(
     "-i",
     ffconcatPath,
     "-i",
-    voiceNormPath,
+    finalAudioPath,
     "-filter_complex",
     `[0:v]pad=${VIDEO_W}:${VIDEO_H}:${WIN_X}:${CONTENT_Y}:#090D13[base];[base][1:v]overlay=0:0[chrome];[2:v]fps=${FPS},format=rgba[ov];[chrome][ov]overlay=0:${OVERLAY_Y}:shortest=0[v]`,
     "-map",
@@ -1162,4 +1195,129 @@ export async function generatePromoReel(
 
   onProgress?.("Reel complete", 100);
   return beats;
+}
+
+export async function mixVoiceAndMusic(
+  voiceWavPath: string,
+  musicFilePath: string,
+  outAudioPath: string,
+  durationSec: number,
+  volume = 0.18,
+  ducking = true
+): Promise<void> {
+  const safeVol = Math.max(0.02, Math.min(0.65, volume));
+  const fadeOutStart = Math.max(0, durationSec - 1.8).toFixed(2);
+  const trimDur = durationSec.toFixed(2);
+
+  const filterComplex = ducking
+    ? `[0:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=2[v][sc];[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${trimDur},afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutStart}:d=1.8,volume=${safeVol.toFixed(3)}[m];[m][sc]sidechaincompress=threshold=0.025:ratio=4.5:attack=35:release=320[mduck];[v][mduck]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[out]`
+    : `[0:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[v];[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,atrim=0:${trimDur},afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutStart}:d=1.8,volume=${safeVol.toFixed(3)}[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[out]`;
+
+  await execFileAsync("ffmpeg", [
+    "-y",
+    "-i",
+    voiceWavPath,
+    "-stream_loop",
+    "-1",
+    "-i",
+    musicFilePath,
+    "-filter_complex",
+    filterComplex,
+    "-map",
+    "[out]",
+    "-t",
+    trimDur,
+    "-ar",
+    "44100",
+    "-ac",
+    "2",
+    outAudioPath,
+  ]);
+}
+
+export async function remixReelWithMusic(
+  reelDir: string,
+  musicTrackId: string | null,
+  volume = 0.18,
+  ducking = true
+): Promise<BeatsJson> {
+  const beatsPath = path.join(reelDir, "beats.json");
+  const outMp4Path = path.join(reelDir, "out.mp4");
+  const voicePath = path.join(reelDir, "voice.wav");
+
+  if (!fs.existsSync(beatsPath) || !fs.existsSync(outMp4Path)) {
+    throw new Error("Target reel files not found.");
+  }
+
+  // Ensure clean voice-only track exists
+  if (!fs.existsSync(voicePath)) {
+    await execFileAsync("ffmpeg", [
+      "-y",
+      "-i",
+      outMp4Path,
+      "-vn",
+      "-acodec",
+      "pcm_s16le",
+      "-ar",
+      "44100",
+      "-ac",
+      "1",
+      voicePath,
+    ]);
+  }
+
+  const beats = JSON.parse(fs.readFileSync(beatsPath, "utf-8")) as BeatsJson;
+  const tmpMp4Path = path.join(reelDir, `out_remix_${Date.now()}.mp4`);
+  let audioSource = voicePath;
+  let tmpMixedAudio: string | null = null;
+  let appliedMusic: AppliedMusicConfig | null = null;
+
+  if (musicTrackId && musicTrackId !== "none") {
+    const resolved = await resolveMusicTrack(musicTrackId);
+    if (!resolved) {
+      throw new Error(`Music track "${musicTrackId}" was not found.`);
+    }
+    const safeVol = Math.max(0.02, Math.min(0.65, volume));
+    tmpMixedAudio = path.join(reelDir, `mixed_${Date.now()}.wav`);
+    await mixVoiceAndMusic(voicePath, resolved.filePath, tmpMixedAudio, beats.duration, safeVol, ducking);
+    audioSource = tmpMixedAudio;
+    appliedMusic = {
+      id: resolved.track.id,
+      title: resolved.track.title,
+      source: resolved.track.source,
+      volume: safeVol,
+      ducking,
+    };
+  }
+
+  try {
+    await execFileAsync("ffmpeg", [
+      "-y",
+      "-i",
+      outMp4Path,
+      "-i",
+      audioSource,
+      "-map",
+      "0:v",
+      "-map",
+      "1:a",
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "192k",
+      "-shortest",
+      "-movflags",
+      "+faststart",
+      tmpMp4Path,
+    ]);
+    fs.renameSync(tmpMp4Path, outMp4Path);
+    beats.music = appliedMusic;
+    fs.writeFileSync(beatsPath, JSON.stringify(beats, null, 2));
+    return beats;
+  } finally {
+    if (tmpMixedAudio) fs.rmSync(tmpMixedAudio, { force: true });
+    if (fs.existsSync(tmpMp4Path)) fs.rmSync(tmpMp4Path, { force: true });
+  }
 }

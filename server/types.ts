@@ -29,6 +29,27 @@ export interface RepoFacts {
   htmlUrl: string;
 }
 
+export interface MusicTrack {
+  id: string;
+  title: string;
+  artist: string;
+  mood: string;
+  bpm: number | null;
+  durationSec: number;
+  url: string;
+  source: "builtin" | "uploaded";
+  license: string;
+  createdAt: string;
+}
+
+export interface AppliedMusicConfig {
+  id: string;
+  title: string;
+  source: "builtin" | "uploaded";
+  volume: number;
+  ducking: boolean;
+}
+
 export interface BeatsJson {
   repo: string;
   app: string;
@@ -46,6 +67,7 @@ export interface BeatsJson {
     badges: string[];
   };
   pill_swap_t: number;
+  music?: AppliedMusicConfig | null;
   facts: RepoFacts;
   chunks: BeatChunk[];
 }
@@ -57,4 +79,7 @@ export interface GenerateReelInput {
   taglineOverride?: string;
   categoryOverride?: string;
   topicOverride?: string;
+  musicTrackId?: string;
+  musicVolume?: number;
+  musicDucking?: boolean;
 }

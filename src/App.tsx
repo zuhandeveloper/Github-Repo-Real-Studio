@@ -6,9 +6,12 @@ import {
   Film,
   Layers,
   Loader2,
+  Music,
   Pause,
   Play,
   RefreshCw,
+  Trash2,
+  Upload,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -44,6 +47,27 @@ interface RepoFacts {
   htmlUrl: string;
 }
 
+interface AppliedMusicConfig {
+  id: string;
+  title: string;
+  source: "builtin" | "uploaded";
+  volume: number;
+  ducking: boolean;
+}
+
+interface MusicTrack {
+  id: string;
+  title: string;
+  artist: string;
+  mood: string;
+  bpm: number | null;
+  durationSec: number;
+  url: string;
+  source: "builtin" | "uploaded";
+  license: string;
+  createdAt: string;
+}
+
 interface BeatsJson {
   repo: string;
   app: string;
@@ -61,6 +85,7 @@ interface BeatsJson {
     badges: string[];
   };
   pill_swap_t: number;
+  music?: AppliedMusicConfig | null;
   facts: RepoFacts;
   chunks: BeatChunk[];
 }
@@ -73,7 +98,7 @@ interface ReelPayload {
   referenceVideoUrl: string;
 }
 
-type StudioTab = "timeline" | "features" | "readme" | "generate";
+type StudioTab = "timeline" | "music" | "features" | "readme" | "generate";
 
 function formatSec(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return "0:00.0";
@@ -86,15 +111,30 @@ export default function App() {
   const [payload, setPayload] = useState<ReelPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<StudioTab>("timeline");
   const [playerSource, setPlayerSource] = useState<"generated" | "reference">("generated");
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [videoDuration, setVideoDuration] = useState(40.45);
+
+  // Music library state
+  const [tracks, setTracks] = useState<MusicTrack[]>([]);
+  const [selectedMusicId, setSelectedMusicId] = useState<string>("midnight-tape");
+  const [musicVolume, setMusicVolume] = useState<number>(0.18);
+  const [musicDucking, setMusicDucking] = useState<boolean>(true);
+  const [previewingTrackId, setPreviewingTrackId] = useState<string | null>(null);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [mixingAudio, setMixingAudio] = useState(false);
+  const [musicStatusMsg, setMusicStatusMsg] = useState<string | null>(null);
+  const [musicError, setMusicError] = useState<string | null>(null);
 
   // Generator form state
   const [repoUrl, setRepoUrl] = useState("https://github.com/DashingMZA/sendcms");
@@ -108,15 +148,26 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
-    fetch("/api/reel/sendcms")
-      .then(async (r) => {
+    Promise.all([
+      fetch("/api/reel/sendcms").then(async (r) => {
         if (!r.ok) throw new Error(`Failed to load reel metadata (${r.status})`);
         return (await r.json()) as ReelPayload;
-      })
-      .then((data) => {
+      }),
+      fetch("/api/music").then(async (r) => {
+        if (!r.ok) return { tracks: [] as MusicTrack[] };
+        return (await r.json()) as { tracks: MusicTrack[] };
+      }),
+    ])
+      .then(([data, musicData]) => {
         if (!mounted) return;
         setPayload(data);
         setVideoDuration(data.beats.duration);
+        setTracks(musicData.tracks || []);
+        if (data.beats.music) {
+          setSelectedMusicId(data.beats.music.id);
+          setMusicVolume(data.beats.music.volume);
+          setMusicDucking(data.beats.music.ducking);
+        }
         setLoading(false);
       })
       .catch((err) => {
@@ -183,6 +234,123 @@ export default function App() {
     setCurrentTime(0);
   };
 
+  const toggleTrackPreview = (track: MusicTrack) => {
+    const audio = previewAudioRef.current;
+    if (!audio) return;
+    if (previewingTrackId === track.id) {
+      audio.pause();
+      setPreviewingTrackId(null);
+      return;
+    }
+    if (videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    }
+    audio.src = track.url;
+    audio.volume = 0.65;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+    setPreviewingTrackId(track.id);
+  };
+
+  const handleUploadTrack = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingAudio(true);
+    setMusicError(null);
+    setMusicStatusMsg(null);
+    try {
+      const res = await fetch("/api/music/upload", {
+        method: "POST",
+        headers: {
+          "Content-Type": file.type || "application/octet-stream",
+          "X-File-Name": encodeURIComponent(file.name),
+        },
+        body: file,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Upload failed.");
+      }
+      const newTrack = data.track as MusicTrack;
+      setTracks((prev) => [newTrack, ...prev]);
+      setSelectedMusicId(newTrack.id);
+      setMusicStatusMsg(`Uploaded "${newTrack.title}". Click Apply Mix to add it to the video.`);
+    } catch (err: any) {
+      setMusicError(err?.message || "Could not upload audio file.");
+    } finally {
+      setUploadingAudio(false);
+    }
+  };
+
+  const handleDeleteCustomTrack = async (trackId: string) => {
+    setMusicError(null);
+    try {
+      const res = await fetch(`/api/music/${encodeURIComponent(trackId)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Could not delete track.");
+      }
+      if (previewingTrackId === trackId && previewAudioRef.current) {
+        previewAudioRef.current.pause();
+        setPreviewingTrackId(null);
+      }
+      setTracks((prev) => prev.filter((t) => t.id !== trackId));
+      if (selectedMusicId === trackId) {
+        setSelectedMusicId("midnight-tape");
+      }
+    } catch (err: any) {
+      setMusicError(err?.message || "Delete failed.");
+    }
+  };
+
+  const handleMixMusic = async (trackIdOverride?: string | null) => {
+    const targetTrack = trackIdOverride !== undefined ? trackIdOverride : selectedMusicId;
+    setMixingAudio(true);
+    setMusicError(null);
+    setMusicStatusMsg(null);
+    try {
+      const res = await fetch("/api/reel/mix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobId: activeJobId,
+          musicTrackId: targetTrack,
+          volume: musicVolume,
+          ducking: musicDucking,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Audio mixing failed.");
+      }
+      setPayload((prev) =>
+        prev
+          ? {
+              ...prev,
+              beats: data.beats,
+              videoUrl: data.videoUrl,
+              beatsUrl: data.beatsUrl || prev.beatsUrl,
+            }
+          : prev
+      );
+      setPlayerSource("generated");
+      setIsPlaying(false);
+      setCurrentTime(0);
+      setMusicStatusMsg(
+        data.beats.music
+          ? `Mixed "${data.beats.music.title}" at ${Math.round(data.beats.music.volume * 100)}% volume.`
+          : "Removed background music (voiceover only)."
+      );
+    } catch (err: any) {
+      setMusicError(err?.message || "Failed to mix background music.");
+    } finally {
+      setMixingAudio(false);
+    }
+  };
+
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (generating) return;
@@ -200,6 +368,9 @@ export default function App() {
           commentWord,
           voiceName,
           taglineOverride: taglineOverride.trim() || undefined,
+          musicTrackId: selectedMusicId,
+          musicVolume,
+          musicDucking,
         }),
       });
       if (!res.ok) {
@@ -216,11 +387,12 @@ export default function App() {
         setJobPct(job.pct ?? 0);
 
         if (job.status === "done" && job.beats && job.videoUrl) {
+          setActiveJobId(jobId);
           setPayload((prev) => ({
             beats: job.beats,
             videoUrl: job.videoUrl,
             readmeUrl: job.readmeUrl || prev?.readmeUrl || "/sendcms/readme.png",
-            beatsUrl: prev?.beatsUrl || "/sendcms/beats.json",
+            beatsUrl: `/generated/${jobId}/beats.json`,
             referenceVideoUrl:
               prev?.referenceVideoUrl || "/assets/aistudio/Ref-Video-1-Edge0_d47c0e36.mp4",
           }));
@@ -268,6 +440,7 @@ export default function App() {
             {(
               [
                 ["timeline", "Timeline"],
+                ["music", "Background Music"],
                 ["features", "Features & Setup"],
                 ["readme", "README Capture"],
                 ["generate", "Generate Reel"],
@@ -450,10 +623,24 @@ export default function App() {
                     <span>{beats.size[0]}×{beats.size[1]} @ {beats.fps} fps</span>
                     <span aria-hidden="true">·</span>
                     <span>{beats.duration.toFixed(2)}s</span>
+                    <span aria-hidden="true">·</span>
+                    <span className={beats.music ? "text-teal-300" : "text-slate-400"}>
+                      {beats.music
+                        ? `Music: ${beats.music.title} (${Math.round(beats.music.volume * 100)}%)`
+                        : "Voiceover only"}
+                    </span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("music")}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-700 hover:border-slate-500 text-slate-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Music className="w-3.5 h-3.5 text-teal-400" />
+                    {beats.music ? "Change Music" : "Add Lo-Fi Music"}
+                  </button>
                   <a
                     href={payload.beatsUrl}
                     download={`${beats.app.toLowerCase()}-beats.json`}
@@ -464,12 +651,20 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Hidden shared preview audio element */}
+              <audio
+                ref={previewAudioRef}
+                onEnded={() => setPreviewingTrackId(null)}
+                onPause={() => setPreviewingTrackId(null)}
+              />
+
               {/* Mobile Tab Switcher */}
               <div className="flex md:hidden items-center gap-1 p-1 bg-[#111722] border border-slate-800 rounded-lg overflow-x-auto">
                 {(
                   [
                     ["timeline", "Timeline"],
-                    ["features", "Features & Setup"],
+                    ["music", "Music"],
+                    ["features", "Features"],
                     ["readme", "README"],
                     ["generate", "Generate"],
                   ] as Array<[StudioTab, string]>
@@ -588,6 +783,218 @@ export default function App() {
                         </tbody>
                       </table>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 1B: Background Music Library */}
+              {activeTab === "music" && (
+                <div className="flex flex-col gap-5">
+                  {/* Mix Controls + Upload Bar */}
+                  <div className="border border-slate-800 bg-[#0E141D] rounded-xl p-5 flex flex-col gap-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-base font-semibold text-white">
+                          Background Music Library
+                        </h2>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Select a royalty-free lo-fi track or upload your own audio to mix underneath the voiceover.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".mp3,.wav,.m4a,.ogg,.aac,.flac,audio/*"
+                          onChange={handleUploadTrack}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={uploadingAudio}
+                          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border border-slate-700 hover:border-slate-500 text-slate-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                        >
+                          {uploadingAudio ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-400" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5 text-teal-400" />
+                          )}
+                          {uploadingAudio ? "Uploading..." : "Upload Audio"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800/80">
+                      <label className="flex flex-col gap-2 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-slate-300">Background Music Level</span>
+                          <span className="font-mono tabular-nums text-teal-300">
+                            {Math.round(musicVolume * 100)}%
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.04}
+                          max={0.45}
+                          step={0.01}
+                          value={musicVolume}
+                          onChange={(e) => setMusicVolume(Number(e.target.value))}
+                          className="w-full accent-teal-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
+                        />
+                      </label>
+
+                      <div className="flex items-center justify-between gap-4">
+                        <label className="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={musicDucking}
+                            onChange={(e) => setMusicDucking(e.target.checked)}
+                            className="w-4 h-4 rounded accent-teal-400 cursor-pointer"
+                          />
+                          <span>Auto-duck music while narrator speaks</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    {musicStatusMsg && (
+                      <div className="border border-teal-900/60 bg-teal-950/30 rounded-lg px-3.5 py-2.5 text-xs text-teal-200">
+                        {musicStatusMsg}
+                      </div>
+                    )}
+                    {musicError && (
+                      <div className="border border-rose-900/60 bg-rose-950/30 rounded-lg px-3.5 py-2.5 text-xs text-rose-200">
+                        {musicError}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <div className="text-xs text-slate-400 font-mono">
+                        {beats.music
+                          ? `Current video audio: Voiceover + ${beats.music.title} (${Math.round(beats.music.volume * 100)}%)`
+                          : "Current video audio: Voiceover only"}
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        {beats.music && (
+                          <button
+                            type="button"
+                            disabled={mixingAudio}
+                            onClick={() => handleMixMusic(null)}
+                            className="px-3.5 py-2 text-xs font-medium border border-slate-700 hover:border-slate-500 text-slate-300 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            Remove Music
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={mixingAudio || !selectedMusicId || selectedMusicId === "none"}
+                          onClick={() => handleMixMusic()}
+                          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 rounded-lg transition-colors cursor-pointer"
+                        >
+                          {mixingAudio ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Music className="w-3.5 h-3.5" />
+                          )}
+                          {mixingAudio ? "Mixing Audio..." : "Apply Mix to Video"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Track Library Table */}
+                  <div className="border border-slate-800 rounded-xl overflow-hidden bg-[#0C1118]">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="bg-[#121923] border-b border-slate-800 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                        <tr>
+                          <th className="py-2.5 px-4 w-12"></th>
+                          <th className="py-2.5 px-3">Track</th>
+                          <th className="py-2.5 px-3 hidden sm:table-cell">Details</th>
+                          <th className="py-2.5 px-4 w-28 text-right">Select</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/70 text-sm">
+                        {tracks.map((track) => {
+                          const isSelected = selectedMusicId === track.id;
+                          const isPreviewing = previewingTrackId === track.id;
+                          const isApplied = beats.music?.id === track.id;
+                          return (
+                            <tr
+                              key={track.id}
+                              onClick={() => setSelectedMusicId(track.id)}
+                              className={`cursor-pointer transition-colors ${
+                                isSelected ? "bg-teal-950/30" : "hover:bg-slate-900/60"
+                              }`}
+                            >
+                              <td
+                                className="py-3 px-4"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleTrackPreview(track);
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  aria-label={isPreviewing ? `Stop ${track.title}` : `Preview ${track.title}`}
+                                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                                    isPreviewing
+                                      ? "bg-teal-500 text-slate-950"
+                                      : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                                  }`}
+                                >
+                                  {isPreviewing ? (
+                                    <Pause className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <Play className="w-3.5 h-3.5 ml-0.5" />
+                                  )}
+                                </button>
+                              </td>
+                              <td className="py-3 px-3">
+                                <div className="font-medium text-white text-sm flex items-center gap-2">
+                                  <span>{track.title}</span>
+                                  {isApplied && (
+                                    <span className="text-[11px] font-mono text-teal-400">
+                                      · Active
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-xs text-slate-400 mt-0.5">
+                                  {track.artist} · {track.mood}
+                                </div>
+                              </td>
+                              <td className="py-3 px-3 hidden sm:table-cell font-mono tabular-nums text-xs text-slate-400">
+                                {track.bpm ? `${track.bpm} BPM · ` : ""}
+                                {track.durationSec.toFixed(1)}s · {track.license}
+                              </td>
+                              <td className="py-3 px-4 text-right">
+                                <div className="inline-flex items-center justify-end gap-2">
+                                  {track.source === "uploaded" && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDeleteCustomTrack(track.id);
+                                      }}
+                                      aria-label={`Delete ${track.title}`}
+                                      className="p-1.5 text-slate-400 hover:text-rose-400 rounded-md transition-colors cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                  <span
+                                    className={`inline-block w-4 h-4 rounded-full border-2 ${
+                                      isSelected
+                                        ? "border-teal-400 bg-teal-400"
+                                        : "border-slate-600 bg-transparent"
+                                    }`}
+                                  />
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}
@@ -778,6 +1185,40 @@ export default function App() {
                         onChange={(e) => setTaglineOverride(e.target.value)}
                         placeholder="Contact-form backend for any website"
                         className="px-3 py-2.5 bg-[#090D13] border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-teal-400"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1.5 text-xs">
+                      <span className="font-medium text-slate-300">Background Music Track</span>
+                      <select
+                        value={selectedMusicId}
+                        onChange={(e) => setSelectedMusicId(e.target.value)}
+                        className="px-3 py-2.5 bg-[#090D13] border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-teal-400"
+                      >
+                        <option value="none">None (Voiceover only)</option>
+                        {tracks.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.title} ({t.source === "uploaded" ? "Uploaded" : `${t.bpm} BPM Lo-Fi`})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="flex flex-col gap-1.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium text-slate-300">Music Mix Level</span>
+                        <span className="font-mono tabular-nums text-teal-300">
+                          {Math.round(musicVolume * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.04}
+                        max={0.45}
+                        step={0.01}
+                        value={musicVolume}
+                        onChange={(e) => setMusicVolume(Number(e.target.value))}
+                        className="mt-2 w-full accent-teal-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
                       />
                     </label>
                   </div>
